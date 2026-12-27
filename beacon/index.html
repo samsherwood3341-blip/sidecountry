@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Beacon practice: Sidecountry</title>
+<meta name="description" content="A sober snow-field beacon practice drill near the parking lot. Find a practice beacon hidden in a gear bag using signal, coarse, fine, probe and shovel in order.">
+<meta name="theme-color" content="#2f5fc4">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%2314202e'/><path d='M3 26 13 8l5 8 3-4 8 14z' fill='%23f4c430'/></svg>">
+<link rel="stylesheet" href="../look.css">
+<link rel="stylesheet" href="beacon.css">
+</head>
+<body class="site" data-phase="ready">
+<header class="hero">
+  <div class="wrap">
+    <nav class="nav" aria-label="Site">
+      <a href="../index.html">Sidecountry</a>
+      <a href="../map/index.html">Map</a>
+      <a href="../how-to/index.html">How to play</a>
+      <a href="../beacon/index.html" aria-current="page">Beacon</a>
+      <a href="../log/index.html">What's new</a>
+      <a class="play" href="../index.html">Play</a>
+    </nav>
+    <h1>Beacon practice</h1>
+    <p class="lead">A small training field near the parking lot. A practice beacon is hidden in a gear bag under the snow. Find it in order: signal, coarse, fine, probe, shovel.</p>
+    <p class="notice"><strong>Practice drill, not rescue training.</strong> Practice gear in a bag only. <a href="#classes">Take a real rescue class</a>.</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="arena" aria-label="Beacon practice field">
+    <ol id="steps" class="steps" aria-label="Search phases">
+      <li data-step="signal" data-state="wait"><b>1</b><span>Signal</span><em data-split="signal"></em></li>
+      <li data-step="coarse" data-state="wait"><b>2</b><span>Coarse</span><em data-split="coarse"></em></li>
+      <li data-step="fine" data-state="wait"><b>3</b><span>Fine</span><em data-split="fine"></em></li>
+      <li data-step="probe" data-state="wait"><b>4</b><span>Probe</span><em data-split="probe"></em></li>
+      <li data-step="shovel" data-state="wait"><b>5</b><span>Shovel</span><em data-split="shovel"></em></li>
+    </ol>
+
+    <div id="device" class="device" aria-label="Practice beacon readout">
+      <div class="bezel">
+        <div class="lcdTop">
+          <span id="modeBadge" class="badge">READY</span>
+          <span id="clock" class="clock" aria-label="Elapsed time">0:00.0</span>
+        </div>
+        <div class="lcdMain">
+          <div class="readout">
+            <div id="dist" class="dist">---</div>
+            <div id="subRead" class="subRead">Practice gear · 457 kHz</div>
+          </div>
+          <div id="indicator" class="indicator" aria-hidden="true">
+            <svg id="fluxSvg" viewBox="0 0 64 64" width="58" height="58">
+              <circle cx="32" cy="32" r="28" fill="none" stroke="currentColor" stroke-opacity=".22" stroke-width="3"/>
+              <g id="fluxArrow">
+                <path d="M32 10 46 32h-9v20H27V32h-9z" fill="currentColor"/>
+              </g>
+            </svg>
+            <span id="indLabel" class="indLabel">SWEEP</span>
+          </div>
+        </div>
+        <div id="barTrack" class="barTrack" hidden><i id="barFill"></i></div>
+      </div>
+    </div>
+
+    <div id="fieldWrap" class="fieldWrap">
+      <canvas id="field" aria-label="Snow training field near the parking lot. Drag, tap or use arrow keys to search."></canvas>
+      <div id="zoomTag" class="zoomTag" hidden>Fine search zoom · 25 cm grid</div>
+    </div>
+
+    <div id="coachBar" class="coachBar sheet">
+      <p id="msg" class="msg" role="status" aria-live="polite">Practice beacon hidden in a bag under the snow. Start the drill and sweep for a signal.</p>
+      <div class="actions">
+        <button id="bStart" class="btn main" type="button">Start drill</button>
+        <button id="bPinpoint" class="btn" type="button" hidden>Switch to probe</button>
+        <button id="bProbe" class="btn main" type="button" hidden>Probe here</button>
+        <button id="bDig" class="btn main" type="button" hidden>Dig scoop</button>
+        <button id="bNew" class="btn main" type="button" hidden>New burial</button>
+        <button id="bRepeat" class="btn" type="button" hidden>Repeat this burial</button>
+      </div>
+      <p id="phaseNote" class="phaseNote">Order is enforced: signal, coarse, fine, probe, then shovel.</p>
+    </div>
+
+    <div id="utilBar" class="utilBar">
+      <span id="hint" class="hint"></span>
+      <span id="best" class="best"></span>
+      <div class="utilBtns">
+        <button id="bMute" class="btn small" type="button" aria-pressed="false">Sound on</button>
+        <button id="bReset" class="btn small" type="button">New burial</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="debrief" class="sheet debrief" aria-label="Drill summary" hidden>
+    <h2>Drill complete</h2>
+    <p id="debriefSum" class="debriefSum"></p>
+    <p id="debriefBest" class="debriefBest"></p>
+    <dl id="debriefSplits" class="splits"></dl>
+    <p id="debriefTip" class="debriefTip"></p>
+    <p class="debriefKey">Field overlay above: dashed slate is signal search, yellow is coarse search along the curved dipole flux lines, and red is fine search.</p>
+  </section>
+
+  <section id="guide" class="guide">
+    <h2>Five steps, in order</h2>
+    <p class="intro">Companion rescue drills use the same sequence every time so nothing gets skipped under stress. Practice gear only.</p>
+    <ol class="cards">
+      <li class="sheet"><h3>1. Signal search</h3><p>Start with the beacon in search mode and sweep the snow field in wide strips until you pick up the first signal.</p></li>
+      <li class="sheet"><h3>2. Coarse search</h3><p>Follow the flux-line arrow while watching the distance drop. Slow down as you near 3 metres.</p></li>
+      <li class="sheet"><h3>3. Fine search</h3><p>Below 3 metres, ignore directional arrows, drop the beacon close to the snow, and bracket in a 90° cross to find the lowest number.</p></li>
+      <li class="sheet"><h3>4. Probe</h3><p>Stow the beacon and probe straight down in a 25 cm spiral from the lowest reading. Leave the probe in when you strike the practice bag.</p></li>
+      <li class="sheet"><h3>5. Shovel</h3><p>Step slightly downhill of the planted probe and shovel steadily into the slope to uncover the practice gear bag.</p></li>
+    </ol>
+  </section>
+
+  <section id="classes" class="classes">
+    <div class="sheet real">
+      <h2>Practice drill, not rescue training</h2>
+      <p>A flat screen drill cannot replace hands-on companion rescue practice in real snow, debris and cold. Carry a beacon, probe and shovel, practice with your partners every season, and take an avalanche course.</p>
+      <ul class="classList">
+        <li><a class="btn main" href="https://nwac.us/avalanche-awareness-classes/" target="_blank" rel="noopener">NWAC Classes</a><span>Northwest Avalanche Center classes and workshops.</span></li>
+        <li><a class="btn" href="https://avtraining.org/" target="_blank" rel="noopener">AIARE Courses</a><span>AIARE 1 and Companion Rescue courses.</span></li>
+        <li><a class="btn" href="https://avalanche.ca/training" target="_blank" rel="noopener">Avalanche Canada AST</a><span>Avalanche Skills Training courses.</span></li>
+        <li><a class="btn" href="https://kbyg.org/" target="_blank" rel="noopener">Know Before You Go</a><span>Free backcountry avalanche awareness program.</span></li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer class="foot2 wrap">
+  <p class="links">
+    <a href="../index.html">Play</a>
+    <a href="../map/index.html">Map</a>
+    <a href="../how-to/index.html">How to play</a>
+    <a href="../beacon/index.html">Beacon practice</a>
+    <a href="../log/index.html">What's new</a>
+    <a data-bug href="https://github.com/Bmgaynor/sidecountry/issues/new?template=bug.yml" target="_blank" rel="noopener">Report a bug</a>
+    <a href="https://github.com/Bmgaynor/sidecountry/blob/main/CONTRIBUTING.md">Help build it</a>
+  </p>
+  <p><strong>Game only. Not for trip planning.</strong> Practice drill, not rescue training. <a href="https://nwac.us/" target="_blank" rel="noopener">Today's real forecast: NWAC</a></p>
+</footer>
+
+<script type="module" src="../js/beacon-ui.js"></script>
+</body>
+</html>

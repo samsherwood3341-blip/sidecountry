@@ -17,7 +17,7 @@ async def main():
             check('nwac.us/avalanche-awareness-classes' in await pg.inner_html('#real'), 'real classes are linked'); bug = await pg.locator('[data-bug]').first.get_attribute('href'); check('template=bug.yml' in bug and 'version=' in bug and 'device=' in bug, 'bug form is filled in')
             await pg.evaluate('scrollTo(0,0)'); await shot('howto')
             # Every internal link on every page goes somewhere
-            seen = set(); todo = ['index.html', 'how-to/index.html', 'map/index.html', 'log/index.html']
+            seen = set(); todo = ['index.html', 'how-to/index.html', 'map/index.html', 'beacon/index.html', 'log/index.html']
             for u in todo:
                 await pg.goto(URL + u); await pg.wait_for_timeout(600)
                 check('Not for trip planning' in await pg.content(), u + ' carries the warning')
@@ -160,5 +160,37 @@ async def main():
             await pg.goto('about:blank'); await pg.goto(URL + 'index.html?line=licht-s&day=2025-12-26'); await pg.wait_for_function('window.__game'); await pg.click('#plan'); await pg.wait_for_selector('#mapBase[data-ready]'); await pg.evaluate('window.__hold=true'); await pg.click('#mPit'); taps = 0
             while await pg.is_visible('#pitTap') and taps < 40: await pg.click('#pitTap'); taps += 1
             check(taps <= 30 and await pg.inner_text('#pitHead') in ('It broke', 'It held') and len(await pg.inner_text('#pitSay')) > 40, f'a snowpack test ends by tap {taps}'); await pg.wait_for_timeout(450); await pg.screenshot(path=f'{OUT}/walk_{size}_pit.png'); await pg.click('#pitDone'); check(not await pg.is_visible('#pit') and await pg.evaluate('__game.map.pits.size') == 1, 'and is marked on the map')
+            # Beacon practice: signal, coarse, fine, probe, shovel in order, told soberly
+            await pg.goto('about:blank'); await pg.goto(URL + 'beacon/index.html?seed=42'); await pg.wait_for_selector('body[data-ready]'); await pg.evaluate("localStorage.removeItem('sidecountry.beacon');window.__hold=true")
+            check(await fits(), 'beacon practice fits the screen')
+            check(await pg.locator('.lump').count() == 0, 'no Lump on beacon practice')
+            bhtml = await pg.inner_html('#classes')
+            check('Practice drill, not rescue training' in await pg.content() and 'nwac.us/avalanche-awareness-classes' in bhtml and 'avtraining.org' in bhtml and 'avalanche.ca/training' in bhtml, 'beacon practice carries sober disclaimer and real rescue class links')
+            bbug = await pg.locator('[data-bug]').first.get_attribute('href'); check('template=bug.yml' in bbug and 'version=' in bbug, 'beacon bug link is filled in')
+            await pg.evaluate('scrollTo(0,0)'); await pg.screenshot(path=f'{OUT}/walk_{size}_beacon_ready.png')
+            await pg.click('#bStart'); check(await pg.evaluate('__beacon.drill.phase') == 'signal' and not await pg.evaluate('__beacon.probeAt().ok') and not await pg.evaluate('__beacon.dig().ok'), 'starts in signal search and blocks early probe/shovel')
+            await pg.evaluate("()=>{const b=__beacon;for(let i=0;i<300&&b.drill.phase==='signal';i++)b.step(0.05,{target:{x:b.drill.bag.x,y:b.drill.bag.y}});for(let i=0;i<14;i++)b.step(0.05,{mx:b.drill.reading.fluxX,my:b.drill.reading.fluxY})}")
+            check(await pg.evaluate('__beacon.drill.phase') == 'coarse' and 'm' in await pg.inner_text('#dist'), 'acquires signal and enters coarse search: ' + await pg.inner_text('#dist'))
+            await pg.locator('.arena').scroll_into_view_if_needed(); await pg.screenshot(path=f'{OUT}/walk_{size}_beacon_coarse.png')
+            await pg.evaluate("()=>{const b=__beacon;for(let i=0;i<600&&b.drill.phase==='coarse';i++)b.step(0.05,{mx:b.drill.reading.fluxX,my:b.drill.reading.fluxY});for(let i=0;i<40;i++)b.step(0.05,{})}")
+            check(await pg.evaluate('__beacon.drill.phase') == 'fine' and not await pg.evaluate('__beacon.drill.showArrow') and not await pg.evaluate('__beacon.pinpoint().ok'), 'enters fine search under 3 m without directional arrow and blocks early pinpoint')
+            await pg.evaluate("()=>{const b=__beacon;for(let i=0;i<400&&b.drill.reading.horizDist>0.36;i++)b.step(0.05,{target:{x:b.drill.bag.x+0.34,y:b.drill.bag.y}});for(let i=0;i<24;i++)b.step(0.05,{})}")
+            await pg.locator('.arena').scroll_into_view_if_needed(); await pg.screenshot(path=f'{OUT}/walk_{size}_beacon_fine.png')
+            await pg.click('#bPinpoint'); check(await pg.evaluate('__beacon.drill.phase') == 'probe' and not await pg.evaluate('__beacon.dig().ok'), 'fine pinpoint unlocks probe and still blocks shovel')
+            await pg.evaluate("()=>{const b=__beacon;b.probeAt(b.drill.bag.x+0.55,b.drill.bag.y);for(let i=0;i<16;i++)b.step(0.05,{})}")
+            check(await pg.evaluate('__beacon.drill.phase') == 'probe' and await pg.evaluate('__beacon.drill.probes.length') == 1, 'off-center probe records a miss')
+            await pg.locator('.arena').scroll_into_view_if_needed(); await pg.screenshot(path=f'{OUT}/walk_{size}_beacon_probe.png')
+            await pg.evaluate("()=>{const b=__beacon;for(let i=0;i<30&&b.drill.phase==='probe';i++){for(let k=0;k<8;k++)b.step(0.05,{});b.probeAt()}for(let i=0;i<20;i++)b.step(0.05,{})}")
+            check(await pg.evaluate('__beacon.drill.phase') == 'shovel', 'spiral probe strikes the buried practice bag and unlocks shovel')
+            await pg.evaluate("()=>{const b=__beacon;const mid=Math.ceil(b.drill.scoopsNeeded*0.7);for(let i=0;i<mid&&b.drill.phase==='shovel';i++){for(let k=0;k<5;k++)b.step(0.05,{});b.dig()}for(let i=0;i<10;i++)b.step(0.05,{})}")
+            await pg.locator('.arena').scroll_into_view_if_needed(); await pg.screenshot(path=f'{OUT}/walk_{size}_beacon_shovel.png')
+            while await pg.evaluate("__beacon.drill.phase==='shovel'"):
+                await pg.evaluate("()=>{for(let k=0;k<5;k++)__beacon.step(0.05,{})}")
+                await pg.click('#bDig')
+            await pg.evaluate("()=>{for(let i=0;i<40;i++)__beacon.step(0.05,{})}")
+            check(await pg.evaluate('__beacon.drill.phase') == 'done' and await pg.is_visible('#debrief') and 'Practice bag found' in await pg.inner_text('#debriefSum') and await fits(), 'finishing shovel shows sober debrief and fits: ' + await pg.inner_text('#debriefSum'))
+            check(await pg.evaluate("Boolean(localStorage['sidecountry.beacon'])"), 'personal best time is saved locally')
+            await pg.click('#bMute'); check(await pg.get_attribute('#bMute', 'aria-pressed') == 'true', 'mute button toggles cleanly'); await pg.click('#bMute')
+            await pg.evaluate('scrollTo(0,0)'); await shot('beacon_done')
     finish('walkthrough')
 asyncio.run(main())
