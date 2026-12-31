@@ -314,7 +314,7 @@ export class PlanMap {
     try { const { h, top } = await this.hillOf(t); if (this.sky !== q) return; const m = q.map = new sunmap.SunMap(h, t, top); q.down = m.line(this.plan); q.up = m.line(this.ups); q.times = [['Way down', q.down], ['Way up', q.up]].filter(a => a[1]).map(([n, l]) => [n, m.times(l).map(sunmap.timeSay)]); } catch { if (this.sky !== q) return; q.lost = true; } this.draw();
   }
   closeSky() { this.sky = null; this.paint(); $('mSun').focus({ preventScroll: true }); }
-  skyTo(hour) { const q = this.sky, e = $('skyHour'); if (!q) return; q.hour = Math.max(+e.min, Math.min(+e.max, hour)); e.value = q.hour; if (!q.due) { q.due = true; requestAnimationFrame(() => { q.due = false; if (this.sky === q) this.draw(); }); } }
+  skyTo(hour) { const q = this.sky, e = $('skyHour'); if (!q) return; q.hour = Math.max(+e.min, Math.min(+e.max, hour)); e.value = q.hour; this.skyPanel(); if (!q.due) { q.due = true; requestAnimationFrame(() => { q.due = false; if (this.sky === q) this.draw(); }); } }
   drawSky(g, line, X, Z, tag) {
     const q = this.sky, m = q.map, k = this.k; if (q.snow) this.drawSnow(g, q, line); else if (m) {
       const s = m.shade(q.hour), c = this.skyPic ||= document.createElement('canvas'), p = c.getContext('2d'); c.width = m.nx; c.height = m.nz; const img = p.createImageData(m.nx, m.nz); for (let i = 0; i < s.length; i++) img.data.set([24, 44, 96, Math.round(s[i] * 150)], i * 4); p.putImageData(img, 0, 0); g.imageSmoothingEnabled = true; g.drawImage(c, 0, 0, m.nx * sunmap.GRID * k, m.nz * sunmap.GRID * k);
@@ -358,7 +358,7 @@ export class PlanMap {
   }
   skyPanel() {
     const q = this.sky; $('sky').hidden = !q; if (!q) return; const m = q.map, name = sunmap.title(q.hour); $('skyAt').textContent = name; $('skyHour').setAttribute('aria-valuetext', name); $('skyLess').disabled = q.hour <= +$('skyHour').min; $('skyMore').disabled = q.hour >= +$('skyHour').max;
-    $('skySay').textContent = q.lost ? 'The mountain did not load. Close this and try again.' : m ? sunmap.say(m.day, q.hour, q.down && m.part(q.down, q.hour), q.up && m.part(q.up, q.hour)) : 'Finding the sun.'; $('skyTimes').hidden = !q.times?.length; $('skyNote').textContent = sunmap.NOTE;
+    if (!q.snow) { $('skySay').textContent = q.lost ? 'The mountain did not load. Close this and try again.' : m ? sunmap.say(m.day, q.hour, q.down && m.part(q.down, q.hour), q.up && m.part(q.up, q.hour)) : 'Finding the sun.'; $('skyTimes').hidden = !q.times?.length; $('skyNote').textContent = sunmap.NOTE; }
     if (q.times && !q.shown) { q.shown = true; $('skyRows').replaceChildren(...q.times.map(([n, l]) => { const tr = document.createElement('tr'), th = document.createElement('th'); th.scope = 'row'; th.textContent = n; tr.append(th, ...l.map(s => { const td = document.createElement('td'); td.textContent = s; return td; })); return tr; })); }
     this.snowPanel(q);
   }
